@@ -2,6 +2,7 @@
 namespace App\Protocols\Singbox;
 
 use App\Utils\Helper;
+use App\Utils\Ech;
 
 class Singbox
 {
@@ -161,19 +162,6 @@ class Singbox
             $tlsSettings = $server['tls_settings'] ?? $server['tlsSettings'] ?? [];
             $tlsConfig['insecure'] = ($tlsSettings['allow_insecure'] ?? ($tlsSettings['allowInsecure'] ?? 0)) == 1 ? true : false;
             $tlsConfig['server_name'] = $tlsSettings['server_name'] ?? $tlsSettings['serverName'] ?? '';
-            if (!empty($tlsSettings['ech'])) {
-                if ($tlsSettings['ech'] === 'cloudflare') {
-                    $tlsConfig['ech'] = [
-                        'enabled' => true,
-                        'query_server_name' => 'cloudflare-ech.com'
-                    ];
-                } elseif ($tlsSettings['ech'] === 'custom' && !empty($tlsSettings['ech_config'])) {
-                    $tlsConfig['ech'] = [
-                        'enabled' => true,
-                        'config' => is_array($tlsSettings['ech_config']) ? $tlsSettings['ech_config'] : [$tlsSettings['ech_config']]
-                    ];
-                }
-            }
             $array['tls'] = $tlsConfig;
         }
         if ($server['network'] === 'tcp') {
@@ -196,7 +184,8 @@ class Singbox
             if (isset($grpcSettings['serviceName'])) $array['transport']['service_name'] = $grpcSettings['serviceName'];
         }
 
-        return $array;
+        if (empty($array['transport'])) unset($array['transport']);
+        return Ech::applySingbox($array, $server['tls_settings'] ?? $server['tlsSettings'] ?? []);
     }
 
     protected function buildVless($password, $server)
@@ -233,19 +222,6 @@ class Singbox
                     "enabled" => true,
                     "fingerprint" => $fingerprints
                 ];
-                if (!empty($tlsSettings['ech'])) {
-                    if ($tlsSettings['ech'] === 'cloudflare') {
-                        $tlsConfig['ech'] = [
-                            'enabled' => true,
-                            'query_server_name' => 'cloudflare-ech.com'
-                        ];
-                    } elseif ($tlsSettings['ech'] === 'custom' && !empty($tlsSettings['ech_config'])) {
-                        $tlsConfig['ech'] = [
-                            'enabled' => true,
-                            'config' => is_array($tlsSettings['ech_config']) ? $tlsSettings['ech_config'] : [$tlsSettings['ech_config']]
-                        ];
-                    }
-                }
             }
             $array['tls'] = $tlsConfig;
         }
@@ -274,7 +250,8 @@ class Singbox
             }
         }
 
-        return $array;
+        return Ech::applySingbox($array,
+            $server['tls_settings'] ?? $server['tlsSettings'] ?? []);
     }
 
     protected function buildTrojan($password, $server) 
@@ -293,19 +270,6 @@ class Singbox
             'insecure' => ($server['allow_insecure'] ?? ($tlsSettings['allow_insecure'] ?? 0)) == 1 ? true : false,
             'server_name' => $server['server_name'] ?? ($tlsSettings['server_name'] ?? '')
         ];
-        if (!empty($tlsSettings['ech'])) {
-            if ($tlsSettings['ech'] === 'cloudflare') {
-                $tlsConfig['ech'] = [
-                    'enabled' => true,
-                    'query_server_name' => 'cloudflare-ech.com'
-                ];
-            } elseif ($tlsSettings['ech'] === 'custom' && !empty($tlsSettings['ech_config'])) {
-                $tlsConfig['ech'] = [
-                    'enabled' => true,
-                    'config' => is_array($tlsSettings['ech_config']) ? $tlsSettings['ech_config'] : [$tlsSettings['ech_config']]
-                ];
-            }
-        }
         $array['tls'] = $tlsConfig;
 
         if(isset($server['network']) && in_array($server['network'], ["grpc", "ws"])){
@@ -327,7 +291,8 @@ class Singbox
             }
         };
 
-        return $array;
+        return Ech::applySingbox($array,
+            $server['tls_settings'] ?? $server['tlsSettings'] ?? []);
     }
 
     protected function buildTuic($password, $server)
@@ -414,7 +379,8 @@ class Singbox
                 if (isset($grpcSettings['serviceName'])) $array['transport']['service_name'] = $grpcSettings['serviceName'];
             }
         }
-        return $array;
+        return Ech::applySingbox($array,
+            $server['tls_settings'] ?? $server['tlsSettings'] ?? []);
     }
 
     protected function buildHysteria($password, $server, $user)
@@ -455,7 +421,8 @@ class Singbox
             }
         }
 
-        return $array;
+        return Ech::applySingbox($array,
+            $server['tls_settings'] ?? $server['tlsSettings'] ?? []);
     }
 
     protected function buildHysteria2($password, $server)
@@ -478,6 +445,6 @@ class Singbox
             $array['obfs']['type'] = $server['obfs'];
             $array['obfs']['password'] = $server['obfs_password'];
         }
-        return $array;
+        return Ech::applySingbox($array, $server['tls_settings'] ?? $server['tlsSettings'] ?? []);
     }
 }

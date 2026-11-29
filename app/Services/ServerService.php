@@ -213,7 +213,17 @@ class ServerService
                     $v2node[$key]['encryption_settings'] = array_diff_key($v2node[$key]['encryption_settings'], array('private_key' => ''));
                 }
             }
-            $servers[] = $v2node[$key]->toArray();
+            $server = $v2node[$key]->toArray();
+            if (($server['protocol'] ?? '') === 'vmess') {
+                // Legacy VMess exporters use camelCase; build aliases only after removing private TLS fields.
+                $tls = $server['tls_settings'] ?? [];
+                $server['tlsSettings'] = array_merge($tls, [
+                    'serverName' => $tls['server_name'] ?? $tls['serverName'] ?? '',
+                    'allowInsecure' => $tls['allow_insecure'] ?? $tls['allowInsecure'] ?? 0,
+                ]);
+                $server['networkSettings'] = $server['network_settings'] ?? [];
+            }
+            $servers[] = $server;
         }
         return $servers;
     }
