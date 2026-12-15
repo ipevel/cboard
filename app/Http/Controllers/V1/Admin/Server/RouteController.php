@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ServerRoute;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 
 class RouteController extends Controller
 {
@@ -24,20 +25,28 @@ class RouteController extends Controller
     public function save(Request $request)
     {
         $params = $request->validate([
-            'remarks' => 'required',
+            'remarks' => 'required|string|max:255',
             'match' => 'array|required_unless:action,default_out',
+            'match.*' => 'string',
             'action' => 'required|in:block,block_ip,block_port,protocol,dns,route,route_ip,default_out',
-            'action_value' => 'nullable'
+            'action_value' => 'nullable|string'
         ], [
             'remarks.required' => '备注不能为空',
             'match.required_unless' => '匹配值不能为空',
             'action.required' => '动作类型不能为空',
             'action.in' => '动作类型参数有误'
         ]);
+        if (in_array($params['action'] ?? '', ['route', 'route_ip', 'default_out'], true)) {
+            if (!is_object(json_decode($params['action_value'] ?? ''))) {
+                throw ValidationException::withMessages([
+                    'action_value' => ['Xray 出站配置必须是有效的 JSON 对象']
+                ]);
+            }
+        }
         if (($params['action'] ?? '') === 'default_out') {
             $normalizedMatch = [];
         } else {
-            $normalizedMatch = array_filter((array)($params['match'] ?? []));
+            $normalizedMatch = array_values(array_filter((array)($params['match'] ?? [])));
         }
         $params['match'] = json_encode($normalizedMatch);
         if ($request->input('id')) {
